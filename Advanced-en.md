@@ -1,6 +1,6 @@
 # Interactive Ground Mist — Advanced guide
 
-[简体中文](Advanced-zh.md) · [Getting started](Beginner-en.md) · [Guide index](README.md)
+[简体中文](Advanced-zh.md) · [Getting started](Beginner-en.md) · [Guide index](README.md) · [Features and customization](Implementation-en.md) · [Parameter reference](Parameters-en.md)
 
 Applies to `1.2.9-volume` and the bundled Volume material. Verify recipes in **UE 5.6.1, Win64, DX12/SM6, desktop deferred** before relying on them in a different configuration. Other engine versions, mobile, other RHIs, VR and Shipping/cooked builds were not validated for this update. The system renders a native 3D volume from a shallow, XY gameplay field; it is not a full 3D fluid or a separate volume-shadow renderer. Gameplay disturbance and scheduling are client-local; there is no built-in replication.
 
@@ -38,7 +38,7 @@ Applies to `1.2.9-volume` and the bundled Volume material. Verify recipes in **U
 | **Mist Tint** · **Scattering Strength** | White lets light keep its color; darker tint/scattering dims the lit mist but leaves extinction. Changing the mist tint also tints any Emissive Fill. | Live |
 | **Shape Shading** | A material approximation, not real self-shadowing. Higher adds form contrast. Broad mode probes toward the selected volumetric directional light when applicable; Fine Patches uses a different, geometry-free shaping term. `0` disables the approximation. | Live, bundled material |
 | **Shelter Darkening** | Higher reduces scattering under static shelter; `0` disables it. The Visibility collision cache dims scattering from all lights in the sheltered portion, not just the sky; it does not change extinction, ground collision, or the trail. | Live with a built cache; refresh terrain after moving occluders, and after first enabling in Play |
-| **Emissive Fill** · **Volume Material** | Fill adds light to present mist independent of scattering; leave at `0` for physically readable shadows. Use the bundled Volume-domain master for all supported controls. Replacing it with an unconnected material can make controls no-ops. | Fill: Live. Material: Rebuild Volume in Play |
+| **Emissive Fill** · **Volume Material** | Fill adds light to present mist independent of scattering. Start at `0` for readable shadows. The bundled Volume-domain master supports the full set of appearance controls. | Fill updates live. Assign the material in Details or class defaults. After changing it from C++ in Play, call **Rebuild Volume**. |
 | **Auto Setup Fog** | Shared, temporary fog setup if no usable native volumetric host exists. A suitable existing host keeps its authored settings. For automatic hosts, the target distance is `1.25 × largest participating Area Size`, clamped to `50–500 m`; a dormant native host's larger authored distance is honored. Turn it off and configure the host yourself to control the distance precisely. | Editor preview and Play initialization |
 
 **Woodland lighting:** Set **Volumetric Scattering Intensity** on the sun/key light first; use **Cast Volumetric Shadow** where geometry should block that light from the fog. Fine moving leaf silhouettes are difficult to sample in a very thin, distant layer. If toggling shadows on a single light isolates flicker, reduce that light's volumetric contribution, use smoother occluders when practical, or reserve volumetric shadows for key lights. Use a small **Shelter Darkening** value such as `0.25–0.35` for stable static shelter, not as dynamic foliage shadow replacement. Point/spot lights with volumetric shadows need profiling. The native host's **Scattering Distribution** controls view-direction bias for the fog; it is not an area setting.
@@ -84,6 +84,7 @@ Applies to `1.2.9-volume` and the bundled Volume material. Verify recipes in **U
 4. Use **Density Zone → Mist Amount** for thickness-neutral local extinction: `0` removes that zone's fog amount, `1` is neutral, `1.5` is denser, range `0–3`. It doesn't grant new coverage. **Include Zone** can also set **Mist Amount**. Use **Wind Zone** rotation around Z to set its arrow, and **Wind Speed** (`0` calms that area); the edge blends into the global wind.
 5. Editor preview shows location/feathering. At runtime after changing zone geometry/switches, use **Rebuild Exclusions** on each affected area. For a scripted fog pulse at fixed zone bounds, set **Mist Amount** on a zone (its setter schedules the refresh). Avoid rebuilding zone geometry each frame.
 
+<a name="blueprint-recipes"></a>
 ## 4. Blueprint recipes
 
 ### Continuous weapon sweep
@@ -91,12 +92,12 @@ Applies to `1.2.9-volume` and the bundled Volume material. Verify recipes in **U
 Add a second **Interactive Mist Emitter** to the Character Blueprint at the moving sword-tip socket or an attached component. Attach it to the actual weapon transform, not the capsule. Start with **Use Owner Feet**, **Require Ground Contact** and **Emission Enabled** off. Try **Radius = 85 cm**, **Strength = 1**, **Push Speed = 100 cm/s**, **Sweep Speed = 0**, **Swirl Speed = 260 cm/s**, **Reference Speed = 500 cm/s**. Use an Anim Notify State for the attack window or matching beginning/ending events on the Character:
 
 - At Begin: obtain the owning character (in an AnimBP, **Try Get Pawn Owner** → cast to the character), get `WeaponMistEmitter`, then call **Set Mist Emission Enabled**. **Target = WeaponMistEmitter**, **Enabled = true**.
-- At End and on montage cancel/interruption: same target, **Enabled = false**. Use the setter rather than raw property assignment so the previous sweep position is reset.
+- At End and on montage cancel/interruption, call **Set Mist Emission Enabled** on the same target with **Enabled = false** to reset the previous sweep position.
 - If a sweep has no effect, verify socket movement, **Minimum Speed**, target area and the socket's height relative to ground. Raise **Interaction Height** only enough to catch intended impacts; high sword arcs need not clear the floor.
 
 ### Exact footstep, impact, or a gameplay event
 
-- A foot socket emitter can leave continuous emission off and use **Emit Mist Burst**, **Target = that emitter**, **Strength Multiplier = 1** at the footfall notify. For a socket-driven position, turn **Use Owner Feet** off; set **Require Ground Contact** and the trace distance/channel to match the intended hit. Avoid also running a strong capsule emitter unless you want overlapping trails.
+- A foot socket emitter can leave continuous emission off and use **Emit Mist Burst**, **Target = that emitter**, **Strength Multiplier = 1** at the footfall notify. For a socket-driven position, turn **Use Owner Feet** off and set the trace distance and channel for the target floor. **Require Ground Contact** also requires a Character to be grounded according to Character Movement. For an airborne hit, send a confirmed impact point through **Disturb Ground Mist**. Use one source when you want a single trail.
 - For a hit already calculated by gameplay, **Break Hit Result** and use **Impact Point**. Make an **Interactive Mist Impulse**: **Start** and **End** = impact point for a burst (or different world positions for a sweep), **Radius = 100 cm**, **Strength = 0.8**, **Maintain Presence = false**, **Push Speed = 120 cm/s**, **Sweep Speed = 0**, **Swirl Speed = 60 cm/s**. On the **Interactive Mist Subsystem** (get the World Subsystem from the gameplay world), call **Disturb Ground Mist**, feeding **Impulse** and the event's execution flow. **Return Value** counts accepting areas. For just one area, **Add Impulse** on its reference returns a bool. A queue acceptance is not a guarantee of visible deposition: terrain, input gates, scheduling and raster budget still apply.
 - Strength is clearance, positive push is outward, positive or negative swirl changes rotation direction. **Maintain Presence** is a stationary clearance floor; it neither stacks clearance nor injects velocity. Increase radius enough to span several simulation cells.
 

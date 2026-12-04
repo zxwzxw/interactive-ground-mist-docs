@@ -6,6 +6,8 @@ For `1.2.9-volume`. Use this guide to make your first mist area visible before p
 
 ## 1. Install and enable the plugin
 
+For the UE 5.6 Fab source package, see the [step-by-step source build and install instructions](Guide-en.md#install).
+
 1. Use a matching Win64 plugin package. The verified setup is **UE 5.6.1, Windows, DX12 / SM6, desktop deferred rendering**. Other versions and rendering paths are not implied to be compatible.
 2. For a project-local install, close Unreal Editor and place the full `InteractiveGroundMist` folder under `YourProject/Plugins/`. The `.uplugin` file should be directly inside that folder. If you installed the plugin into the engine instead, don't also put a second copy in the project. Keep `Binaries` when using a precompiled package in a Blueprint-only project. A source-only package needs the matching Unreal C++ toolchain and a build.
 3. Open **Edit → Plugins**, enable **Interactive Ground Mist**, and restart if asked. Leave its **Procedural Mesh Component** dependency enabled. The documentation repository is not a plugin download.
@@ -46,4 +48,4 @@ To configure it yourself, select **Exponential Height Fog** → **Volumetric Fog
 | Mist vanishes as the camera rises or becomes striped | Check the host's **View Distance** first rather than increasing **Mist Density**. Set the shortest distance that still covers the intended camera shots; an extremely thin layer can still undersample. Try a slightly thicker layer and tune far views separately. |
 | Character cannot clear the mist | Verify the possessed pawn has an enabled emitter, the mist and ground exist there, simulation is on, and the input is inside the area and near the supported ground. Disable **Visibility Scheduling** to isolate camera or room gating. The global height fog is not displaced by the emitter. |
 
-Next: [Advanced guide](Advanced-en.md) for all controls, exclusion and wind zones, weapon/Blueprint setups, and profiling.
+See the [advanced guide](Advanced-en.md) for exclusion and wind zones, weapon setups, Blueprint recipes, and profiling. Use the [parameter reference](Parameters-en.md) to look up native defaults and units.

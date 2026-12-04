@@ -6,6 +6,8 @@
 
 ## 1. 安装并启用
 
+使用 UE 5.6 Fab 源码包时，按 [源码构建与安装步骤](Guide-zh.md#install) 操作。
+
 1. 使用与引擎匹配的 Win64 插件包。本次验证环境为 **UE 5.6.1、Windows、DX12 / SM6、桌面延迟渲染**；不要据此假定其他版本和渲染路径兼容。
 2. 安装到工程时，先关闭编辑器，把完整的 `InteractiveGroundMist` 文件夹放入 `YourProject/Plugins/`。`.uplugin` 应直接位于插件文件夹中。若已安装到引擎，不要再在工程里放第二份。纯蓝图工程使用预编译包时，要保留 `Binaries`；只有源码的包需要匹配的 Unreal C++ 工具链并构建。
 3. 打开 **Edit → Plugins**，启用 **Interactive Ground Mist**，按提示重启。保留它依赖的 **Procedural Mesh Component**。文档仓库不是插件下载地址。
@@ -46,4 +48,4 @@
 | 拉高后消失或出现条带 | 先看宿主 **View Distance**，不要先堆 **Mist Density**。用刚好覆盖目标镜头的距离；极薄雾仍可能欠采样，试略加厚并单独调俯视镜头。 |
 | 角色不能清雾 | 确认真实受控角色有启用的发射器、有地面与雾、模拟开着，发射点在范围内且接近地面。排查时先关闭 **Visibility Scheduling**。发射器不会清除关卡本身的全局高度雾。 |
 
-下一步：[进阶指南](Advanced-zh.md)包含参数速查、排除/局部风、武器与蓝图接线、性能检查。
+排除区、局部风、武器和蓝图接入以及性能检查见 [进阶指南](Advanced-zh.md)。原生默认值和单位见 [参数参考](Parameters-zh.md)。

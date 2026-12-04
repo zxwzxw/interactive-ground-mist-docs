@@ -1,6 +1,6 @@
 # Interactive Ground Mist 进阶指南
 
-[English](Advanced-en.md) · [新手教程](Beginner-zh.md) · [文档目录](README.md)
+[English](Advanced-en.md) · [新手教程](Beginner-zh.md) · [文档目录](README.md) · [功能与修改](Implementation-zh.md) · [参数参考](Parameters-zh.md)
 
 适用于 `1.2.9-volume` 和随附的 Volume 材质。本次验证环境：**UE 5.6.1、Win64、DX12/SM6、桌面延迟渲染**。其他引擎版本、移动端、其他 RHI、VR 与 Shipping/烘焙包未在此次更新验证。插件从贴地 XY 交互场渲染真正的三维体积雾，不运行完整三维流体，不另做体积阴影渲染。交互和调度在本地客户端进行，插件不内置网络复制。
 
@@ -38,7 +38,7 @@
 | **Mist Tint** · **Scattering Strength** | 白色保留灯光原色；深色或较低散射会使受光变暗，不会减少消光。雾的颜色也会染色 **Emissive Fill**。 | 实时 |
 | **Shape Shading** | 材质形状近似，不是真实雾自遮挡。越高立体对比越强；大雾团可依参与体积散射的主方向光取样，碎雾用不同的非几何塑形。`0` 关闭近似。 | 实时，内置材质 |
 | **Shelter Darkening** | 越高静态遮挡下的散射越弱，`0` 关闭。使用 Visibility 碰撞缓存，影响遮挡位置上的各灯雾散射，不只天空光；不改消光、地面或交互。 | 有缓存时实时；移遮挡物或在 Play 首次启用后重采地形 |
-| **Emissive Fill** · **Volume Material** | Fill 仅给有雾的地方补光，独立于散射；为了保留自然阴影从 `0` 起。使用默认 Volume 主材质才能获得完整支持，自定义材质没接线的参数不会起作用。 | Fill 实时；Play 中更换材质后重建 |
+| **Emissive Fill** · **Volume Material** | Fill 仅给有雾的地方补光，独立于散射。为了保留阴影层次，从 `0` 起调。内置 Volume 主材质支持所有外观控制。 | Fill 实时。材质在 Details 或 Class Defaults 指定。Play 中通过 C++ 更换后调用 **Rebuild Volume**。 |
 | **Auto Setup Fog** | 没有可用的原生体积雾时临时提供一个共享宿主；已有可用宿主则保留其设置。自动距离约为最大参与雾区 **Area Size** 的 `1.25 倍`，限制在 `50–500 m`；停用宿主已设置的更长距离可保留。需要精确自控可关闭此项并配置原生雾。 | 编辑器预览、Play 初始化 |
 
 **树荫怎么调：** 先定太阳或关键灯的 **Volumetric Scattering Intensity**；需要几何遮挡雾光时，为该灯开启 **Cast Volumetric Shadow**。薄雾、远镜头下很难采到移动碎叶的细阴影。若单独切换某灯的体积阴影可定位闪烁，尝试降低该灯的体积散射贡献、改用更平滑的遮挡，或只给关键灯保留体积阴影。可先用 `0.25–0.35` 的 **Shelter Darkening** 做较稳定的静态林荫，不要当动态树影用。点光、聚光的体积阴影要实测开销。背光方向性调原生雾宿主的 **Scattering Distribution**，它不是雾区参数。
@@ -84,6 +84,7 @@
 4. **Density Zone → Mist Amount** 调局部消光，不改变雾厚，不新增覆盖。`0` 清掉这块的雾量、`1` 不变、`1.5` 加浓，范围 `0–3`；**Include Zone** 也能设此项。让 **Wind Zone** 绕 Z 旋转，箭头就是风向；用 **Wind Speed** 调快慢，`0` 止风，边缘与全局风混合。
 5. 先在编辑器看落点和柔边。在运行时改变分区几何或启用状态后，对各个受影响的雾区 **Rebuild Exclusions**。想固定范围渐变雾量时，用分区的蓝图 **Mist Amount** Setter，它会排队更新。不要每帧重建几何边界。
 
+<a name="blueprint-recipes"></a>
 ## 4. 蓝图接法示例
 
 ### 武器连续扫掠
@@ -91,12 +92,12 @@
 在角色蓝图里新建第二个 **Interactive Mist Emitter**，挂到真实移动的武器组件/剑尖 Socket，不要挂在不会随剑动的胶囊上。关闭 **Use Owner Feet**、**Require Ground Contact** 和初始 **Emission Enabled**。可先用 **Radius = 85 cm**、**Strength = 1**、**Push Speed = 100 cm/s**、**Sweep Speed = 0**、**Swirl Speed = 260 cm/s**、**Reference Speed = 500 cm/s**。用 Anim Notify State 或角色里的成对开始/结束事件：
 
 - 开始：取拥有者（AnimBP 可用 **Try Get Pawn Owner** 后 Cast 至角色类）→ 取 `WeaponMistEmitter` → **Set Mist Emission Enabled**。**Target = WeaponMistEmitter**，**Enabled = true**。
-- 结束及 Montage 取消、打断时：同一 Target，**Enabled = false**。不要只改属性值；Setter 会重置前一个扫掠位置，避免把两次攻击连成线。
+- 结束、取消或 Montage 中断时，对同一目标调用 **Set Mist Emission Enabled**，将 **Enabled** 设为 `false`，重置上一次扫掠位置。
 - 完全没有反应时查挂点实际运动、**Minimum Speed**、发射范围与发射点高度。**Interaction Height** 只加到能让目标攻击作用到地面，高空的挥砍不一定要清掉地雾。
 
 ### 精确脚步、落点或玩法事件
 
-- 脚点挂点各放一个 emitter，关闭连续发射，在落地 Notify 执行 **Emit Mist Burst**，**Target = 对应脚的 emitter**，**Strength Multiplier = 1**。取挂点位置需关闭 **Use Owner Feet**；根据目标地面设置 **Require Ground Contact** 和探测距离/通道。不想叠加尾迹就别同时用强胶囊发射。
+- 脚的挂点各放一个发射器，关闭连续发射，在落地 Notify 执行 **Emit Mist Burst**，**Target = 对应脚的发射器**，**Strength Multiplier = 1**。取挂点位置需关闭 **Use Owner Feet**，并按目标地面设置探测距离和通道。启用 **Require Ground Contact** 时，Character 还必须由 Character Movement 判定为在地面上。空中命中可用已确认的命中点调用 **Disturb Ground Mist**。希望只有一条尾迹时，使用单一发射源。
 - 玩法已有射线命中时：**Break Hit Result** 取 **Impact Point**，Make **Interactive Mist Impulse**。爆点 **Start** 与 **End** 都接该世界坐标，线状扫掠则接两个地点；**Radius = 100 cm**、**Strength = 0.8**、**Maintain Presence = false**、**Push Speed = 120 cm/s**、**Sweep Speed = 0**、**Swirl Speed = 60 cm/s**。从玩法世界获取 **Interactive Mist Subsystem**（World Subsystem），执行 **Disturb Ground Mist**，把结构接到 **Impulse**。**Return Value** 是接收冲量的区域数。只改某个雾区则对它调用 **Add Impulse**，返回布尔值。成功入队不保证肉眼可见，仍受地面、输入判定、调度和栅格预算限制。
 - Strength 是清雾强度，Push 正值向外，Swirl 正负改变转向。**Maintain Presence** 只保持清除下限，不累积、不注入速度。试让半径跨过数个模拟格，避免单格尺度看不到扰动。
 
