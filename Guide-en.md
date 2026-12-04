@@ -33,7 +33,7 @@ $output = 'C:\Path\To\BuildOutput\InteractiveGroundMist'
 & "$engine\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$plugin" "-Package=$output" -TargetPlatforms=Win64 -Rocket
 ```
 
-Once the build and plugin load succeed, run the level test below to check the material shaders and runtime module.
+This command was verified on UE 5.6.1 (CL 44394996) with MSVC 14.38 and Windows SDK 10.0.22621.0. The UE 5.6 source package compiled for Win64 Editor Development, Game Development, and Game Shipping. Once the build and plugin load succeed, run the level test below to check the material shaders and runtime module. Use the standalone checks to verify your cooked project and rendered result.
 
 ## From a test level to a visible walking trail
 

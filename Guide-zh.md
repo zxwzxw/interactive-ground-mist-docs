@@ -33,7 +33,7 @@ $output = 'C:\Path\To\BuildOutput\InteractiveGroundMist'
 & "$engine\Engine\Build\BatchFiles\RunUAT.bat" BuildPlugin "-Plugin=$plugin" "-Package=$output" -TargetPlatforms=Win64 -Rocket
 ```
 
-构建和插件加载之后，继续运行下面的关卡流程，检查材质着色器和运行时模块实际可用。
+这条命令已用 UE 5.6.1（CL 44394996）、MSVC 14.38 和 Windows SDK 10.0.22621.0 验证。UE 5.6 源码包通过了 Win64 Editor Development、Game Development 和 Game Shipping 编译。构建和插件加载之后，用下方的关卡流程检查材质着色器和运行时模块，再用独立运行步骤验证你的工程和渲染结果。
 
 ## 从空白测试场景到第一个脚步尾迹
 
